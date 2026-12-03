@@ -5,8 +5,36 @@ https://time.geekbang.org/column/article/1006990
 #### 用户
 #### 上下文
 #### 助手(assistant)
+
 #### 工具
 
+### MCP
+
+#### 本地目录观察
+
+在task-lens的父母目录下生成了dsh-acl-recovery-task-lens目录
+```
+├─dsh-acl-recovery-task-lens
+│      acl-backup-054ba0483ba24847bb74a32f8cd55c3f.json
+│      acl-backup-054ba0483ba24847bb74a32f8cd55c3f.json.ps1
+│      acl-report-e5c41dd56929421da7e0ec58ea086c4d.jsonl
+│      
+└─task-lens
+    │  .gitignore
+    │  package.json
+    │  README.md
+    │  
+    ├─data
+    │      tasks.json
+    │      
+    ├─src
+    │      cli.js
+    │      tasks.js
+    │      
+    └─test
+            cli.test.js
+            tasks.test.js
+```
 
 ## SSE调试
 
@@ -15,8 +43,8 @@ https://time.geekbang.org/column/article/1006990
 - 还没有开始，先给一波发散的记录
   - 万物插件化是否和早期的浏览器插件、vscode插件、甚至微信小程序有点像
     - 思考：上面提到的3种插件和类插件，并没有中心化的通信能力和问题协调能力
-  - 之前尝试做过agent的demo，但觉得有点怪
-    - python实现的agent是但进程的，这意味着要以进程的方式拉起agent，如果完整的方案agent比较多这里会不会是瓶颈
+  - 之前尝试做过mcp-agent的demo，但觉得有点怪
+    - python实现的mcp-agent是但进程的，这意味着要以进程的方式拉起mcp-agent，如果完整的方案mcp-agent比较多这里会不会是瓶颈
     - 其实比较认同SSE的接口的方案，原因如下
       - SSE可以打通老的系统，这意味着之前20年构建和沉淀老的系统，可以和这个打通（不需要从0开始）
       - 老的系统有相对来说比较完善的安全规范和管理策略，可以稍微隔离一点AI本身带来的数据完全暴露的冲击
@@ -41,4 +69,7 @@ https://time.geekbang.org/column/article/1006990
       - 通过自我约束进行？
     - 和AI接触下来我感觉有点被拖着走，除了工业上重复无聊工作的替代性（这个既简单又很难），关于我们日常工作的替代有效性很高，但产出快到让我有精力上的无力感
       - 如果后期把安全问题考虑上去，夯实上去，能否让聪明的东西，变得理性一些，也变得慢一些（依然是一个略偏感官的问题，并没有定量衡量这件事）
+    - 不知道对这个问题的考虑是否过了，毕竟目前除了三星的代码泄漏事件，并没有曝出很多的AI安全事件
+  - 关于语言
+    - 上次Hinton说目前AI的语言是英文，他们会用英文思考，当时在想deepseek的语言是什么？这次跟踪下来deepseek的思考语言也是英文
 
