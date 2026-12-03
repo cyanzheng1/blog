@@ -1,0 +1,41 @@
+## 思考与自我解答
+- 利用watermark更新机制攻击flink？
+- watermark参数动态调整？
+- 不同的pipeline不同的watermark怎么协调？课程结尾有人评论：多流取小，单流取大，则是什么意思？
+- 同样时间的watermark事件会不会多次生成
+- slidingprocessTime window的watermark是不是理想的
+- keystream的window碎片？内存问题。窗口是否只是一个概念，他是内存中的嵌套结构，这个结构是怎么维护和索引的
+- 一次触发和多次触发是否是append和update的区别：多次触发支持两个模式：append需要结合PuringTriggerof()
+- 流式算子和批量算子实现的区别，特别是在sql语境下
+- 有没有eventtime+processtime的复合行为
+- flink window state 定时器 背后的数据结构是怎么样的
+- map算子连接数据库，会不会出现数据库的连接数量的问题
+- 我在尝试用spark理解flink，这里有问题
+- flink和spark都有有向无环图，这两者的区别是什么
+  - 懒加载
+  - RDD和数组
+  - 构建的过程
+- flink的graph 的生成是一次性的么？这里可以和前面的部署章节共同分析
+- java的transient是怎么个情况
+- 之前查过泛型相关的，Flink的泛型擦除的影响是怎样的
+- state
+  - 这里涉及到的是灾备恢复
+  - 包括计算流程的task重新分布
+  - checkpointfunction的snapshotState是多久执行一次
+- 分布式存储快照算法
+  - https://juejin.cn/post/7199915280012345403
+  - https://zhuanlan.zhihu.com/p/266620519
+  - chandy-Lamport算法
+- 扩容和缩容集群的时候checkpoint怎么弄
+- checkpoint总文件大小有回收机制么
+- flink schema的升级能否用版本控制的方法做策略
+  - 这一块和kafka以及其他组件的区别
+- querable state 和 query client，k8s对这块的支持
+- 规则引擎
+  - Jboss Drool
+- 动态更新和分配是？
+- apache pig\ANSI\LINQ
+- 数据的shuffle怎么弄
+## 感悟
+- 方案都是积木，每个方案提供出来的接口对应的都是不同的积木颗粒，建一座高楼大厦，你怎么用这些颗粒取决于你自己
+- flink提供出来的方法，基于流式运算，整体来说比较传统，没有太多切片式的语法形式
