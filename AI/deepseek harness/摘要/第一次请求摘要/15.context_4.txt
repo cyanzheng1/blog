@@ -1,0 +1,10 @@
+{
+  "kind": "time-context",
+  "form": "snapshot",
+  "sections": [
+    {
+      "name": "time-context",
+      "text": "Time sampled while preparing turn 1, step 4: 2026-12-03T14:49:13+08:00[Asia/Shanghai]\nBrowser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone.\nElapsed since the preceding step context: 12m 13s."
+    }
+  ]
+}

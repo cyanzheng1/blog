@@ -1,0 +1,19 @@
+{
+kind:"user",
+rpcId:"f8234ae1-e659-482a-86a4-4827b668b119",
+clientTimeZone:"Asia/Shanghai"
+}
+
+请在当前空工作区创建一个名为 Task Lens 的零依赖 Node.js 命令行项目。
+
+要求：
+1. 使用 ES Modules，不安装第三方依赖；
+2. 从 data/tasks.json 读取任务；
+3. 每个任务包含 title 和 status，status 只能是 todo、doing、done；
+4. 默认输出各状态的任务数量和总数；
+5. 支持 --status 参数，只显示指定状态的任务；
+6. 使用 Node.js 内置 test 模块编写测试；
+7. package.json 至少提供 start 和 test 两个脚本；
+8. README 写清楚安装、运行和测试方法。
+
+请先给出简短计划，再创建文件并运行测试。不要安装任何依赖。完成后总结创建了哪些文件、测试是否通过。

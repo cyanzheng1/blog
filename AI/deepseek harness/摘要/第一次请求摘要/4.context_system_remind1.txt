@@ -1,0 +1,50 @@
+-- 上下文
+{
+  "kind": "runtime-context",
+  "form": "snapshot",
+  "sections": [
+    {
+      "name": "working-directory:current",
+      "text": "Current working directory: \"D:\\\\study\\\\deepseek\\\\task-lens\"."
+    },
+    {
+      "name": "sandbox:policy",
+      "text": "Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"D:\\\\study\\\\deepseek\\\\task-lens\". Some platform temporary areas may also be writable."
+    },
+    {
+      "name": "approval:policy",
+      "text": "Approval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed."
+    },
+    {
+      "name": "subagent:identity",
+      "text": "You are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names."
+    },
+    {
+      "name": "harness:source",
+      "text": "Current DeepSeek Harness implementation checkout: \"C:\\\\Users\\\\cyan\\\\AppData\\\\Local\\\\npm-cache\\\\_npx\\\\1e7f6d9597241db0\\\\\"."
+    },
+    {
+      "name": "app:web-surface",
+      "text": "Current DeepSeek Harness Web GUI URL: \"http://127.0.0.1:3080\"."
+    }
+  ]
+}
+===============================
+<system-reminder>
+The following information describes your current session:
+
+Current working directory: "D:\\study\\deepseek\\task-lens".
+
+Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: "D:\\study\\deepseek\\task-lens". Some platform temporary areas may also be writable.
+
+Approval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "C:\\Users\\cyan\\AppData\\Local\\npm-cache\\_npx\\1e7f6d9597241db0\\".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:3080".
+</system-reminder>
