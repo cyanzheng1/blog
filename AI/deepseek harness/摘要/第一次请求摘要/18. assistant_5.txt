@@ -1,0 +1,507 @@
+### thinking 1
+Empty. Node 24.16 npm 11.13. Need create project. Need decide design. Requirements:
+- zero dep ESM
+- data/tasks.json read
+- task title + status enum todo/doing/done
+- default status counts + total
+- --status filter
+- Node built-in test
+- package.json start test
+- README install/run/test
+- no deps
+
+Need robust implementation. Could create:
+package.json
+data/tasks.json
+src/tasks.js (load, validate, summarize, filter)
+src/cli.js (arg parse, output)
+test/tasks.test.js
+README.md
+maybe .gitignore not necessary.
+
+Need tests likely test core and CLI integration. Built-in node:test. Need decide output format. Chinese user but project name English. README perhaps Chinese? User Chinese. Could write README in Chinese with English code. Good.
+
+CLI behavior:
+`node src/cli.js` outputs:
+Task Lens
+todo: 2
+doing: 1
+done: 2
+Total: 5
+
+`--status doing`: only specified state tasks. Requirement says "只显示指定状态的任务" ambiguous means display tasks vs counts. The default outputs counts by status and total. With --status, only display tasks of specified status. Could list titles. We need implement and document. Perhaps:
+$ npm start -- --status doing
+Tasks with status "doing":
+- Write the CLI
+Total: 1
+Default:
+Task Lens
+todo: 2
+doing: 1
+done: 2
+Total: 5
+
+Should also support `--status=doing`. Validate invalid status, missing value, unknown args with nonzero exit. Reasonable.
+
+Data validation: all tasks array, object, title nonempty string, status allowed. We could validate on load. Also duplicate? Not required. Use readFile with `new URL`? Resolve project root. Data path should be configurable maybe env TASKLENS_DATA? Not required. But tests need temp fixtures. Core functions take tasks data; loadTasks(filePath) supports custom path. CLI uses default. Node test can use tmpdir. But simplest tests directly test summarize/filter/loadData; CLI integration via spawnSync with actual data maybe. Need not overengineer.
+
+Need zero deps. Use node:fs/promises, node:path, node:url, node:test, node:assert/strict, child_process. package.json type module, engines node >=20 maybe. scripts start node src/cli.js test node --test. Could add test pattern. Node 24.
+
+Need create files using write. First maybe todo update. We can create all in parallel? write tool calls can parallel. But before writing, verify nonexistent. Workspace empty. Fine. Need design exact source.
+
+Let's plan in detail.
+
+data/tasks.json:
+[
+  { "title": "Plan the Task Lens CLI", "status": "done" },
+  { "title": "Build the status summary", "status": "doing" },
+  { "title": "Write tests for the CLI", "status": "todo" },
+  { "title": "Document installation and usage", "status": "todo" },
+  { "title": "Review the final output", "status": "done" }
+]
+Counts todo 2, doing 1, done 2 total 5.
+
+src/tasks.js:
+export const STATUSES = Object.freeze(['todo','doing','done']);
+const STATUS_SET = new Set(STATUSES);
+
+export function assertTasks(tasks) ... throws TypeError maybe.
+- Array.isArray else TypeError('Task data must be an array.')
+- each plain object? typeof object nonnull and !Array
+- title string trim nonempty, perhaps preserve title. Use title.trim? Better require nonempty after trim but return as is. Status enum.
+- maybe error messages include index.
+export function summarize(tasks) {
+ assertTasks? It might be called from CLI after load. Validate here too? `summarizeTasks` should validate. Return object with counts object and total. `{ counts: { todo, doing, done }, total }`. Use Object.fromEntries.
+export function filterByStatus(tasks, status) {
+ assertTasks? if invalid status throw RangeError. return tasks.filter...
+}
+export async function loadTasks(filePath) {
+ const raw = await readFile(filePath, 'utf8');
+ let parsed;
+ try JSON.parse; catch -> Error(`Could not parse task data at ${filePath}: ...`, { cause })
+ assertTasks(parsed); return parsed;
+}
+export function formatSummary(tasks) — maybe CLI formatting in CLI.
+Maybe `formatStatusCounts`.
+If tests import. Keep output formatting in CLI? Test CLI end-to-end.
+
+src/cli.js:
+#!/usr/bin/env node
+import process? node:process implicit.
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { loadTasks, summarize, filterByStatus, STATUSES } from './tasks.js';
+
+const DEFAULT_DATA_FILE = fileURLToPath(new URL('../data/tasks.json', import.meta.url));
+const USAGE = `Usage: task-lens [--status <todo|doing|done>] ...`
+
+parseArgs(argv):
+- let status = null
+- for i:
+  if arg === '--help' or '-h' return { help: true }
+  if arg === '--status': next required and not startsWith('--')? If next missing -> error. Validate.
+  if arg.startsWith('--status='): value; validate.
+  else throw new Error(`Unknown argument: ${arg}`)
+- If status null. ensure one.
+Validation `STATUS_SET.has`. Error `Invalid status "x". Expected one of: todo, doing, done.`
+Could allow `--`? npm start -- --status does pass. No need.
+Need export parseArgs? Testing. Could export main? Better test CLI integration robust.
+CLI top-level:
+export async function run(argv = process.argv.slice(2), { dataFile = DEFAULT_DATA_FILE, stdout = console.log, stderr = console.error } = {}) {
+ try parse...
+ if help print usage return 0
+ const tasks = await loadTasks(dataFile)
+ if status:
+   selected = filterByStatus(tasks,status)
+   stdout(`Tasks with status "${status}":`)
+   if none stdout('(none)')
+   else selected.forEach(task => stdout(`- ${task.title}`))
+   stdout(`Total: ${selected.length}`)
+ else:
+   const summary = summarize(tasks)
+   stdout('Task Lens')
+   STATUSES.forEach... `${status.padEnd(5)}: ${count}` maybe aligned todo 5. Let's use `${status.padEnd(5)} ${String(count).padStart(2, '0')}`? Simpler human.
+   stdout(`Total: ${total}`)
+ return 0
+ catch error { stderr(`Error: ${error.message}`); stderr('Run with --help for usage.'); return 1}
+}
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) { const exitCode = await run(); process.exitCode = exitCode; }
+But when invoked via node src/cli.js, process.argv[1] may be relative? likely absolute path on Windows. path.resolve covers. On symlinks maybe. Good. But tests spawning CLI.
+
+Maybe simple unconditional top-level? Then importing for unit tests triggers. We can separate `main` but integration tests could spawn only. If only CLI integration, no need import. But tests should cover pure functions. Fine.
+
+Use `process.exitCode`. Errors handled.
+
+Could support `--help`. README.
+
+Test design:
+test/tasks.test.js:
+import { describe, it } from 'node:test'; assert from 'node:assert/strict'; import { filterByStatus, loadTasks, summarizeTasks, STATUSES } from '../src/tasks.js'; import { mkdtemp, writeFile, rm } from 'node:fs/promises'; tmpdir etc.
+Tests:
+- STATUSES exactly.
+- summarize counts and total with fixture.
+- summarize empty -> zeros total 0? CLI default would total 0. Useful.
+- filter only requested status and preserves order.
+- filter invalid throws.
+- loadTasks reads valid JSON file. use tmp dir with beforeEach/after? Node test supports `before`, `after`. Simpler single test creates temp and cleanup finally.
+- validation rejects invalid status/malformed shape/non-JSON maybe table.
+- CLI integration test: spawnSync(process.execPath, ['src/cli.js'], {cwd: projectRoot, encoding:'utf8'}) and check status 0, expected output, counts. Also --status doing. Use path resolved from test dir. Ensure no third party.
+Potential locale etc. no.
+Could test invalid status exit 1 and stderr.
+
+Maybe add test/cli.test.js for integration, test/tasks.test.js for core. More files but clear.
+
+README:
+# Task Lens
+Zero-dependency Node.js CLI...
+Requirements Node.js 20+.
+Install: no install necessary, `git clone`? "安装" section: `npm install` not needed; confirm Node. `npm install` would install zero but package-lock? Don't run npm install. README:
+## 安装
+需要 Node.js >=20 (本项目在 Node 24 tested).
+```powershell
+git clone <repository-url>
+cd task-lens
+```
+无需 npm install.
+## 运行
+npm start
+Output.
+npm start -- --status doing
+also node src/cli.js --status=done.
+Status meanings.
+## 测试
+npm test
+## 数据结构 / 校验. Maybe.
+## 项目结构.
+No dependencies.
+
+Could include .gitignore maybe node_modules, coverage, .DS_Store. Not necessary but nice. Zero dependencies means no node_modules. Add .gitignore to keep clean.
+
+Need maybe ensure JSON valid and no BOM. write tool.
+
+Before writing, update todo. Also maybe think about potential Windows ACL test issue. Should now work. Need test with npm.
+
+Need "先给出简短计划" done. Now create. We should maybe write files sequentially but can parallel with multiple writes. The files are independent. Use write calls in one block. Need each content exactly.
+
+Let's formulate source.
+
+src/tasks.js:
+
+import { readFile } from 'node:fs/promises';
+
+export const STATUSES = Object.freeze(['todo', 'doing', 'done']);
+const STATUS_SET = new Set(STATUSES);
+
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function validateTasks(tasks) {
+  if (!Array.isArray(tasks)) {
+    throw new TypeError('Task data must be an array.');
+  }
+
+  tasks.forEach((task, index) => {
+    const label = `Task at index ${index}`;
+    if (!isPlainObject(task)) {
+      throw new TypeError(`${label} must be an object.`);
+    }
+    if (typeof task.title !== 'string' || task.title.trim() === '') {
+      throw new TypeError(`${label} must have a non-empty string title.`);
+    }
+    if (!STATUS_SET.has(task.status)) {
+      throw new TypeError(`${label} has invalid status "${String(task.status)}". Expected one of: ${STATUSES.join(', ')}.`);
+    }
+  });
+
+  return tasks;
+}
+
+export function summarizeTasks(tasks) {
+  validateTasks(tasks);
+  const counts = Object.fromEntries(STATUSES.map((status) => [status, 0]));
+  for (const task of tasks) counts[task.status] += 1;
+  return { counts, total: tasks.length };
+}
+
+export function filterByStatus(tasks, status) {
+  validateTasks(tasks);
+  if (!STATUS_SET.has(status)) {
+    throw new RangeError(`Invalid status "${String(status)}". Expected one of: ${STATUSES.join(', ')}.`);
+  }
+  return tasks.filter((task) => task.status === status);
+}
+
+export async function loadTasks(filePath) {
+  let raw;
+  try { raw = await readFile(filePath, 'utf8'); }
+  catch (error) { throw new Error(`Could not read task data at ${filePath}: ${error.message}`, { cause: error });}
+  let parsed;
+  try { parsed = JSON.parse(raw);} catch(error) {throw new Error(`Could not parse task data at ${filePath}: ${error.message}`, { cause: error });}
+  return validateTasks(parsed);
+}
+
+Question: errors thrown by tests should match. Fine.
+
+src/cli.js:
+
+#!/usr/bin/env node
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { STATUSES, filterByStatus, loadTasks, summarizeTasks } from './tasks.js';
+
+const DEFAULT_DATA_FILE = fileURLToPath(new URL('../data/tasks.json', import.meta.url));
+const STATUS_SET = new Set(STATUSES);
+export const USAGE = `...`;
+
+export function parseArgs(argv) {
+ let status;
+ for (let i = 0; i < argv.length; i++) {
+   const arg = argv[i];
+   if (arg === '--help' || arg === '-h') return { help: true, status: undefined };
+   if (arg === '--status') {
+     const value = argv[i+1];
+     if (value === undefined || value.startsWith('-')) throw new Error('The --status option requires a value.');
+     status = normalizeStatus(value); i++;
+     continue;
+   }
+   if (arg.startsWith('--status=')) {
+      const value = arg.slice('--status='.length);
+      if (value === '') throw...
+      status=normalizeStatus(value);
+      continue;
+   }
+   throw new Error(`Unknown argument: ${arg}`);
+ }
+ return { help: false, status };
+}
+function normalizeStatus(value) { if (!STATUS_SET.has(value)) throw new Error(...); return value; }
+export async function run(argv = process.argv.slice(2), { dataFile = DEFAULT_DATA_FILE, stdout = console.log, stderr = console.error } = {}) {
+ try {
+ let options;
+ try { options=parseArgs(argv);} catch(error){... maybe outer catches}
+ if (options.help) { stdout(USAGE); return 0;}
+ const tasks=await loadTasks(dataFile);
+ if (options.status) { ... } else {...}
+ return 0;
+ } catch(error) {
+ stderr(`Error: ${error.message}`);
+ stderr('Run "npm start -- --help" for usage.');
+ return 1;
+ }
+}
+
+const isMain = process.argv[1] ? path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) : false;
+if (isMain) process.exitCode = await run();
+
+USAGE:
+`Task Lens - a small, dependency-free task summary CLI.
+
+Usage:
+  npm start
+  npm start -- --status <todo|doing|done>
+
+Options:
+  --status <status>  Show only tasks with the given status.
+  -h, --help         Show this help message.`
+
+Default output:
+Task Lens
+todo:  2
+doing: 1
+done:  2
+Total: 5
+
+Implement:
+stdout('Task Lens');
+for (const status of STATUSES) stdout(`${status.padEnd(5)} ${summary.counts[status]}`); alignment: todo + two spaces? padEnd(5) yields "todo " + " " => "todo  2"; doing "doing" + " " => "doing 1"; done "done " + " " => "done  2". Good. Or `${status.padEnd(5)}: ${...}` yields "todo : 2" ugly. Let's use tab? Simple:
+`${status.padEnd(5)}${summary.counts[status]}`. Output:
+todo 2? with 5 width: "todo " + "2" -> "todo 2" (one), doing 1 (one), done 2. That's fine. But colon preferred. Use `${status.padEnd(6)}${count}`. Maybe not important.
+Output:
+Task Lens
+todo   2
+doing  1
+done   2
+Total  5
+
+Could use colon:
+`${status.padEnd(5)}: ${count}` gives "todo : 2". avoid.
+Maybe status width 6 then colon:
+`${status.padEnd(6)}${summary.counts[status]}` => "todo  2". README exact.
+
+For filtered:
+stdout(`Tasks with status "${options.status}":`);
+if empty stdout('  (none)') else tasks.forEach(task => stdout(`  - ${task.title}`));
+stdout(`Total: ${selected.length}`);
+This meets only display tasks. It may be expected that --status output count? User says "只显示指定状态的任务" likely titles. We'll show titles and total. Default summary counts.
+
+Question title validation trims? We allow leading/trailing whitespace but nonempty trim. Could trim when output? No.
+
+Need package:
+{
+  "name": "task-lens",
+  "version": "1.0.0",
+  "description": "A zero-dependency Node.js CLI that summarizes tasks by status.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/cli.js",
+    "test": "node --test"
+  },
+  "keywords": ["cli","tasks","node","zero-dependencies"],
+  "license": "MIT"
+}
+No dependencies field necessary? "零依赖" maybe add `"dependencies": {}`? Could be explicit. package.json with no deps. Add `"dependencies": {}` maybe odd but clear. Usually not. README states no dependencies.
+
+Tests:
+test/tasks.test.js:
+import test, { describe } from 'node:test'; Node's test supports `import { test, describe }`. Assertions.
+const sampleTasks = Object.freeze([...]) but validate accepts readonly array. JS array only. freeze top array; filter works. summarize works. Fine.
+describe('summarizeTasks', () => { test('counts...', () => { assert.deepEqual(...)}) ...});
+Invalid tests:
+assert.throws(() => summarizeTasks([{ title: 'x', status: 'blocked'}]), /invalid status/);
+assert.throws(() => summarizeTasks([{ status:'todo'}]), /non-empty string title/);
+assert.throws(() => summarizeTasks('nope'), /must be an array/).
+filter:
+assert.deepEqual(filterByStatus(sample,'doing'), [sample[1]]) etc; invalid RangeError maybe `/Invalid status/`.
+load:
+test('loadTasks reads and validates JSON', async (t) => { const dir=await mkdtemp(path.join(tmpdir(),'task-lens-')); t.after(()=>rm(dir,{recursive:true,force:true})); const file=...; await writeFile(...); assert.deepEqual(await loadTasks(file), sampleTasks);});
+Potential deepEqual objects from JSON vs frozen array fine.
+test missing file rejects /Could not read task data/.
+test malformed JSON rejects /Could not parse/.
+Maybe no need all.
+
+test/cli.test.js:
+import { spawnSync } from 'node:child_process'; path. test.
+const projectRoot = fileURLToPath(new URL('..', import.meta.url)); note URL('..', import.meta.url) from test/cli.test.js yields project root with trailing slash. path.
+function runCli(args) { return spawnSync(process.execPath, ['src/cli.js', ...args], {cwd: projectRoot, encoding:'utf8'});}
+test default summary:
+const result = runCli([]); assert.equal(result.status,0,result.stderr); assert.equal(result.stderr,'');
+assert.equal(result.stdout, ['Task Lens','todo   2','doing  1','done   2','Total  5',''].join('\n')); if console.log newline. Task data final. This is brittle if data changes, but okay. Could check lines includes. Better exact for expected dataset.
+Maybe default output line format decide. Let's settle:
+Task Lens
+todo:  2
+doing: 1
+done:  2
+Total: 5
+Could produce with:
+const counts = summary.counts;
+stdout('Task Lens');
+stdout(`todo:  ${counts.todo}`);
+stdout(`doing: ${counts.doing}`);
+stdout(`done:  ${counts.done}`);
+stdout(`Total: ${summary.total}`);
+This hardcodes spacing but nice. Or compute width of max status len 5:
+const width = Math.max(...STATUSES.map(s=>s.length)); // 5
+for status: stdout(`${status.padEnd(width + 1)}${count}`); gives "todo  2"? padEnd(6): todo has 4 -> 2 spaces; then count -> "todo  2". doing 5 ->1 -> "doing 1"; done 4 ->2 ->"done  2". No colon. Could do `${status.padEnd(width)} ${count}` = "todo  2", etc. Good. Use this. Add "Task Lens" then counts then "Total: 5" or "Total  5". Requirement default output counts and total. I'd do:
+Task Lens
+todo  2
+doing 1
+done  2
+Total 5
+Visually nice. But colon clarity:
+`${status.padEnd(width)} : ${count}` => todo  : 2, doing : 1. Not ideal.
+Could use tab alignment:
+`${status}\t${count}` relies tab. README code block. Fine but exact output unpredictable. I'd use simple explicit:
+stdout(`${status.padEnd(6)}${count}`); => "todo  2". Good.
+Total: `stdout(`Total ${summary.total}`)`.
+
+Maybe better conventional:
+Task Lens
+
+todo:  2
+doing: 1
+done:  2
+--------
+Total: 5
+Can dynamical:
+const labelWidth = Math.max(...STATUSES.map(s => `${s}:`.length)); = "doing:" 6
+stdout(`${`${status}:`.padEnd(labelWidth)} ${count}`)
+todo:  (2 spaces?) "todo:" length5 pad to6 = "todo: " + space + 2 = "todo:  2". doing: length6 + space = "doing: 1"; done: + space = "done:  2". This is elegant. Use:
+const countWidth = Math.max(...Object.values(summary.counts).map(String...))? no.
+`${`${status}:`.padEnd(labelWidth)} ${summary.counts[status]}`
+Output:
+Task Lens
+todo:  2
+doing: 1
+done:  2
+Total: 5
+Total separate `Total: 5`. Good.
+Test exact.
+
+Filtered:
+Tasks with status "doing":
+  - Build the status summary
+Total: 1
+
+Status not found:
+Tasks with status "done"? there are done. To test empty we'd need custom file. No need.
+Could add data file path option? Not required. Tests can spawn with env override if we support? Maybe not.
+
+Invalid status test: runCli(['--status','blocked']) => status 1, stderr includes Invalid status, stdout ''. Unknown arg, missing. Help.
+Could tests be too many but fine.
+
+Need avoid importing cli due to auto-run detection. We don't test parseArgs maybe. Could import parseArgs test but not necessary. E2E covers.
+
+Potential issue npm start passes args only with `npm start -- --status doing`. README.
+
+README content in Chinese:
+# Task Lens
+Task Lens 是一个零依赖的 Node.js 命令行工具，用于读取 `data/tasks.json`，按状态汇总任务，或筛选指定状态的任务。
+## 环境要求
+- Node.js 20+
+- npm (bundled)
+No dependencies; no npm install.
+## 安装
+```powershell
+git clone <repository-url>
+cd task-lens
+node --version
+```
+如果已经拿到 project dir, skip clone. Because there is no repo URL. Better "将项目放到本地后进入目录" and "无需安装". User asked README 写清楚安装、运行和测试方法. Installation method = no install, only Node. Could include:
+```powershell
+cd task-lens
+npm install --ignore-scripts
+```
+But that is unnecessary and could create package-lock. No. Explain zero dependencies, `npm install` not required.
+## 运行
+Default:
+```
+npm start
+```
+Expected output with current fixture.
+Filtered:
+```
+npm start -- --status todo
+```
+Expected.
+Alternative:
+```
+node src/cli.js --status=done
+```
+Options table.
+Invalid status exit 1.
+## 数据格式
+JSON array with title and status. statuses. Example. Notes load validates, malformed prints error and exits 1.
+## 测试
+```powershell
+npm test
+```
+uses Node built-in `node:test`, no third-party test framework.
+## 项目结构.
+## 设计说明 maybe zero deps.
+Add license MIT maybe.
+
+Need perhaps include test status with number? We'll capture.
+
+Need create directories automatically via write? The filesystem backend likely creates parent directories for write. Need verify. Usually write tool does create. But maybe not. Could use New-Item directories via pwsh first. Since write tool likely creates. Safer use pwsh New-Item -ItemType Directory -Force for src,test,data. But then writing. Do we need read existing? directory no. Let's use New-Item. This is mutation but confined. Then write in parallel. Update todo.
+### text 2
+环境已恢复：Node.js v24.16.0、npm 11.13.0，工作区为空。开始创建项目结构与文件。
+### too-call 3
+{"todos": [{"content": "检查工作区与 Node.js 环境", "status": "completed"}, {"content": "创建项目文件与任务数据", "status": "in_progress"}, {"content": "编写测试并运行测试", "status": "pending"}, {"content": "验证 CLI 输出和 --status 参数", "status": "pending"}, {"content": "完善 README 并汇总结果", "status": "pending"}]}
+
+### too-call 4
+{"command": "New-Item -ItemType Directory -Force -Path 'src','test','data' | Select-Object -ExpandProperty FullName", "description": "Create project directories"}

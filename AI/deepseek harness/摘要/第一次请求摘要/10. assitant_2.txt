@@ -1,0 +1,9 @@
+### thinking
+Sandbox ACL failure. Skill diagnose-windows-sandbox-acl matches. Need load skill. It may require repair commands. Let's load.
+
+### text
+工作区沙箱授权失败，我先按内置诊断流程处理这个 Windows ACL 问题。
+
+### tool-call
+{"name": "diagnose-windows-sandbox-acl"}
+

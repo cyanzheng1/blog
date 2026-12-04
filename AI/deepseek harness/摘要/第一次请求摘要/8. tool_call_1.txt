@@ -1,0 +1,24 @@
+{
+  "todos": [
+    {
+      "content": "检查工作区与 Node.js 环境",
+      "status": "in_progress"
+    },
+    {
+      "content": "创建项目文件与任务数据",
+      "status": "pending"
+    },
+    {
+      "content": "编写测试并运行测试",
+      "status": "pending"
+    },
+    {
+      "content": "验证 CLI 输出和 --status 参数",
+      "status": "pending"
+    },
+    {
+      "content": "完善 README 并汇总结果",
+      "status": "pending"
+    }
+  ]
+}
